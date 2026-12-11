@@ -1,48 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ListChecksIcon, LogOutIcon } from 'lucide-react';
+
 import { meQuery, useLogout } from '@/features/auth';
 import { DashboardLayout } from '@/layouts';
 import { ErrorAlert } from '@/shared/components/ErrorAlert';
-import { Button } from '@/shared/ui/button';
+
 import { CreateTaskForm } from './CreateTaskForm';
 import { TaskList } from './TaskList';
-
-const NAV_ITEMS = [{ title: 'Tasks', to: '/tasks', icon: <ListChecksIcon /> }] as const;
 
 export function TasksPage() {
   const navigate = useNavigate();
   const me = useQuery(meQuery);
   const logout = useLogout();
-
+  const email = me.data?.email ?? '';
   return (
     <DashboardLayout
-      appName="Tasks"
       title="Tasks"
-      navItems={NAV_ITEMS}
-      sidebarFooter={
-        <p className="truncate px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-          {me.data?.email}
-        </p>
-      }
-      headerActions={
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={logout.isPending}
-          onClick={() => {
-            logout.mutate(undefined, { onSuccess: () => void navigate({ to: '/login' }) });
-          }}
-        >
-          <LogOutIcon />
-          Sign out
-        </Button>
-      }
+      user={{ name: email, email, avatar: '' }}
+      loggingOut={logout.isPending}
+      onLogout={() => {
+        logout.mutate(undefined, { onSuccess: () => void navigate({ to: '/login' }) });
+      }}
     >
-      {logout.error ? <ErrorAlert error={logout.error} /> : null}
-      <CreateTaskForm />
-      <TaskList />
+      <div className="grid gap-4 px-4 lg:px-6">
+        {logout.error ? <ErrorAlert error={logout.error} /> : null}
+        <CreateTaskForm />
+        <TaskList />
+      </div>
     </DashboardLayout>
   );
 }
