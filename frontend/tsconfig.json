@@ -24,5 +24,9 @@
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "vite.config.ts"],
-  "exclude": ["src/shared/vendor"]
+  "exclude": [
+    "src/shared/ui",
+    "src/shared/lib/highlighter.tsx",
+    "src/shared/hooks/use-highlighted-code.ts"
+  ]
 }

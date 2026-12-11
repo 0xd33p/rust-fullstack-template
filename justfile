@@ -58,7 +58,7 @@ lint-size:
 lint-duplication:
     {{jscpd}} --no-colors --exit-code 1 --ignore-identifiers=consistent --similarity=0.9 \
         --min-lines 10 --min-tokens 70 \
-        --ignore "**/schema.d.ts,**/*.test.ts,**/*.test.tsx,**/tests/**,**/tests.rs,**/migrations/**,**/vendor/**,**/*.css,**/node_modules/**,**/target/**" \
+        --ignore "**/schema.d.ts,**/*.test.ts,**/*.test.tsx,**/tests/**,**/tests.rs,**/migrations/**,**/shared/ui/**,**/shared/hooks/use-mobile.ts,**/shared/hooks/use-highlighted-code.ts,**/shared/lib/highlighter.tsx,**/shared/lib/utils.ts,**/*.css,**/node_modules/**,**/target/**" \
         backend/src frontend/src
 
 # Fail on misspellings anywhere in the repo.

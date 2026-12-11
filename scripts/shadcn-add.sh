@@ -9,10 +9,10 @@ fi
 
 CI=1 pnpm dlx shadcn@latest add "$@" --yes </dev/null
 
-vendor_files=$(grep -rl --include='*.ts' --include='*.tsx' 'from "cn"' src/shared/vendor || true)
+vendor_files=$(grep -rl --include='*.ts' --include='*.tsx' 'from "cn"' src/shared ||  true)
 if [[ -n "$vendor_files" ]]; then
   # shellcheck disable=SC2086
-  sed -i 's#from "cn"#from "@/shared/vendor/shadcn/lib/utils"#' $vendor_files
+  sed -i 's#from "cn"#from "@/shared/lib/utils"#' $vendor_files
 fi
 
 if grep -q '"cn":' package.json; then

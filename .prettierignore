@@ -11,4 +11,8 @@ frontend/pnpm-lock.yaml
 frontend/openapi.json
 frontend/src/shared/api/schema.d.ts
 compose.yaml
-frontend/src/shared/vendor
+frontend/src/shared/ui
+frontend/src/shared/hooks/use-mobile.ts
+frontend/src/shared/hooks/use-highlighted-code.ts
+frontend/src/shared/lib/highlighter.tsx
+frontend/src/shared/lib/utils.ts

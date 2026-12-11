@@ -6,7 +6,19 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist', 'coverage', 'src/shared/api/schema.d.ts', 'src/shared/vendor/**'] },
+  {
+    ignores: [
+      'dist',
+      'coverage',
+      'src/shared/api/schema.d.ts',
+      'src/shared/ui/**',
+
+      'src/shared/lib/highlighter.tsx',
+      'src/shared/hooks/use-mobile.ts',
+      'src/shared/hooks/use-highlighted-code.ts',
+      'src/shared/lib/utils.ts',
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
@@ -52,8 +64,24 @@ export default defineConfig(
         {
           patterns: [
             {
+              group: ['@/features', '@/features/*', '@/app', '@/app/*', '@/layouts', '@/layouts/*'],
+              message: 'shared/ cannot depend on layouts/, features/ or app/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/layouts/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
               group: ['@/features', '@/features/*', '@/app', '@/app/*'],
-              message: 'shared/ cannot depend on features/ or app/.',
+              message: 'layouts/ cannot depend on features/ or app/.',
             },
           ],
         },
