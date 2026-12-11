@@ -1,0 +1,19 @@
+{
+  "name": "@app/api-types",
+  "private": true,
+  "type": "module",
+  "description": "OpenAPI document and TypeScript types generated from the Rust backend. Never edit by hand.",
+  "exports": {
+    ".": {
+      "types": "./src/schema.d.ts"
+    }
+  },
+  "scripts": {
+    "generate": "../../scripts/with-env.sh env SQLX_OFFLINE=true cargo run --quiet -p api -- openapi > openapi.json && openapi-typescript openapi.json -o src/schema.d.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.3"
+  }
+}
