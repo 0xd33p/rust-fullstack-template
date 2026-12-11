@@ -1,4 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
+import { AuthLayout } from '@/shared/layout';
 import { useLogin } from '../hooks';
 import { loginSchema } from '../schemas';
 import { CredentialsForm } from './CredentialsForm';
@@ -7,8 +8,18 @@ export function LoginPage() {
   const navigate = useNavigate();
   const login = useLogin();
   return (
-    <main>
-      <h1>Sign in</h1>
+    <AuthLayout
+      title="Welcome back"
+      description="Sign in to manage your tasks"
+      footer={
+        <>
+          No account?{' '}
+          <Link to="/register" className="underline underline-offset-4">
+            Create one
+          </Link>
+        </>
+      }
+    >
       <CredentialsForm
         schema={loginSchema}
         submitLabel="Sign in"
@@ -22,9 +33,6 @@ export function LoginPage() {
           });
         }}
       />
-      <p>
-        No account? <Link to="/register">Create one</Link>
-      </p>
-    </main>
+    </AuthLayout>
   );
 }

@@ -4,6 +4,9 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { applyFieldErrors } from '@/shared/ui/applyFieldErrors';
 import { ErrorAlert } from '@/shared/ui/ErrorAlert';
+import { FormField } from '@/shared/ui/FormField';
+import { Button } from '@/shared/vendor/shadcn/ui/button';
+import { FieldGroup } from '@/shared/vendor/shadcn/ui/field';
 import type { loginSchema, registerSchema } from '../schemas';
 
 type Schema = typeof loginSchema | typeof registerSchema;
@@ -45,35 +48,31 @@ export function CredentialsForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(submit)(e)} noValidate>
-      <label>
-        Email
-        <input
+      <FieldGroup>
+        <FormField
+          label="Email"
           type="email"
           autoComplete="email"
-          aria-invalid={!!errors.email}
+          error={errors.email?.message}
           {...register('email')}
         />
-        {errors.email ? <span className="field-error">{errors.email.message}</span> : null}
-      </label>
-      <label>
-        Password
-        <input
+        <FormField
+          label="Password"
           type="password"
           autoComplete={passwordAutocomplete}
-          aria-invalid={!!errors.password}
+          error={errors.password?.message}
           {...register('password')}
         />
-        {errors.password ? <span className="field-error">{errors.password.message}</span> : null}
-      </label>
-      {error ? <ErrorAlert error={error} /> : null}
-      {unmatched.map((m) => (
-        <p key={m} className="field-error">
-          {m}
-        </p>
-      ))}
-      <button type="submit" disabled={pending}>
-        {pending ? 'Please wait…' : submitLabel}
-      </button>
+        {error ? <ErrorAlert error={error} /> : null}
+        {unmatched.map((m) => (
+          <p key={m} className="text-sm text-destructive">
+            {m}
+          </p>
+        ))}
+        <Button type="submit" disabled={pending}>
+          {pending ? 'Please wait…' : submitLabel}
+        </Button>
+      </FieldGroup>
     </form>
   );
 }

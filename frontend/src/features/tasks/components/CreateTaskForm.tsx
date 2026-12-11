@@ -2,6 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { applyFieldErrors } from '@/shared/ui/applyFieldErrors';
 import { ErrorAlert } from '@/shared/ui/ErrorAlert';
+import { FormField } from '@/shared/ui/FormField';
+import { Button } from '@/shared/vendor/shadcn/ui/button';
 import { useCreateTask } from '../hooks';
 import type { CreateTaskValues } from '../schemas';
 import { createTaskSchema } from '../schemas';
@@ -31,16 +33,18 @@ export function CreateTaskForm() {
         })(e)
       }
       noValidate
+      className="grid gap-3"
     >
-      <label>
-        New task
-        <input type="text" aria-invalid={!!errors.title} {...register('title')} />
-        {errors.title ? <span className="field-error">{errors.title.message}</span> : null}
-      </label>
+      <FormField
+        label="New task"
+        type="text"
+        error={errors.title?.message}
+        {...register('title')}
+      />
       {create.error ? <ErrorAlert error={create.error} /> : null}
-      <button type="submit" disabled={create.isPending}>
+      <Button type="submit" disabled={create.isPending}>
         Add task
-      </button>
+      </Button>
     </form>
   );
 }

@@ -1,12 +1,13 @@
+import { Alert, AlertDescription, AlertTitle } from '@/shared/vendor/shadcn/ui/alert';
 import { describeError } from '../api/problem';
 
 export function ErrorAlert({ error }: { error: unknown }) {
   const view = describeError(error);
   return (
-    <div role="alert" className="alert">
-      <strong>{view.title}</strong>
-      {view.detail ? <p>{view.detail}</p> : null}
-      {view.requestId ? <small>Reference: {view.requestId}</small> : null}
-    </div>
+    <Alert variant="destructive">
+      <AlertTitle>{view.title}</AlertTitle>
+      {view.detail ? <AlertDescription>{view.detail}</AlertDescription> : null}
+      {view.requestId ? <AlertDescription>Reference: {view.requestId}</AlertDescription> : null}
+    </Alert>
   );
 }

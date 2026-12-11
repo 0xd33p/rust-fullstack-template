@@ -67,8 +67,8 @@ export function createAppRouter(queryClient: QueryClient) {
     routeTree,
     context: { queryClient },
     defaultErrorComponent: ({ error }) => (
-      <main>
-        <h1>Something went wrong</h1>
+      <main className="mx-auto grid max-w-xl gap-4 p-6">
+        <h1 className="text-xl font-semibold">Something went wrong</h1>
         <ErrorAlert error={error} />
       </main>
     ),
