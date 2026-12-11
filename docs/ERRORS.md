@@ -35,12 +35,12 @@ Every 4xx/5xx response, including the 404, 405, timeout and oversized-body respo
 | `CatchPanicLayer`            | Turns a panic into a 500 problem that passes through the same middleware, so it is logged.                          |
 | `main`                       | Startup failures (config, database, bind) print the cause chain and exit with a non-zero code.                      |
 
-Lints protect this policy (`Cargo.toml`, `[workspace.lints]`): `unwrap`, `expect`, `panic`, `let _ = <Result>`,
+Lints protect this policy (`backend/Cargo.toml`, `[lints]`): `unwrap`, `expect`, `panic`, `let _ = <Result>`,
 `.ok()` that discards a result, `map_err(|_| ..)`, indexing that can panic and `println!` are all denied.
 
 ## Client side
 
-`request()` and `requestEmpty()` (`apps/web/src/shared/api/client.ts`) always throw one of two errors:
+`request()` and `requestEmpty()` (`frontend/src/shared/api/client.ts`) always throw one of two errors:
 
 - `ApiError`: the server answered with an error. A body that is not a problem document becomes
   `client.unexpected_response`, so the failure is exposed rather than hidden.

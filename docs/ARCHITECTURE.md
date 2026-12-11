@@ -4,81 +4,75 @@ This guide is a tour of the repository for someone who has never seen it. Read i
 
 ## 1. The big picture
 
-The repository is a **monorepo** with three kinds of workspace members:
+The repository has two independent projects that talk over HTTP, plus a few files shared at the top:
 
-| Member               | Language   | Role                                                                    |
-| -------------------- | ---------- | ----------------------------------------------------------------------- |
-| `apps/api`           | Rust       | The backend HTTP API (Axum + SQLx + PostgreSQL)                         |
-| `apps/web`           | TypeScript | The React single-page application                                       |
-| `packages/api-types` | generated  | The OpenAPI document and TypeScript types derived from the Rust backend |
+| Folder      | Language   | Role                                     | Tool that builds it |
+| ----------- | ---------- | ---------------------------------------- | ------------------- |
+| `backend/`  | Rust       | The HTTP API (Axum + SQLx + PostgreSQL)  | Cargo               |
+| `frontend/` | TypeScript | The React single-page application (Vite) | pnpm                |
 
-Two package managers live side by side:
+Each folder is self-contained. You can `cd backend && cargo test` or `cd frontend && pnpm test` without anything else. There is no monorepo tool: the root `justfile` is a list of named shortcuts that run the right commands in the right folder (`just check` runs everything CI runs).
 
-- **Cargo workspace** (`Cargo.toml` at the root) builds the Rust code.
-- **pnpm workspace** (`pnpm-workspace.yaml`) installs and builds the JavaScript code.
-- **Turborepo** (`turbo.json`) sits on top and runs tasks (`lint`, `test`, `build`, ...) for both, in the right order, with caching. It sees the Rust crate through `apps/api/package.json`, whose scripts only call `cargo`.
+**What is Cargo?** Cargo is Rust's build tool and package manager, the equivalent of `npm` + `tsc` + `vitest` in one. `backend/Cargo.toml` is its `package.json` and `backend/Cargo.lock` is its lockfile. A "crate" is a Rust package. `backend/target/` is where it puts build output (like `dist/`) and is never committed.
 
 The API contract flows in one direction only:
 
 ```
 Rust code (utoipa annotations)
-   └─▶ packages/api-types/openapi.json
-         └─▶ packages/api-types/src/schema.d.ts
-               └─▶ apps/web (openapi-fetch client)
+   └─▶ frontend/openapi.json                    (just gen-api)
+         └─▶ frontend/src/shared/api/schema.d.ts
+               └─▶ the typed openapi-fetch client
 ```
 
-The Rust code is the single source of truth. If you change a DTO and forget to regenerate the types, `pnpm check:generated` fails.
+The Rust code is the single source of truth. If you change a DTO and forget to regenerate the types, `just gen-api-check` fails.
 
 ## 2. Repository map
 
 ```
-rust-turborepo/
-├── apps/
-│   ├── api/                      Rust backend
-│   └── web/                      React frontend
-├── packages/
-│   └── api-types/                Generated OpenAPI document and TypeScript types
+rust-fullstack-template/
+├── backend/                      Rust API (its own Cargo project)
+├── frontend/                     React app (its own pnpm project)
 ├── docs/                         Documentation (you are here)
-├── scripts/                      Small helper scripts
-├── .sqlx/                        Offline metadata for compile-time checked SQL
+├── scripts/                      Small helper scripts used by just and the git hooks
+├── .githooks/                    Git hooks (commit message, format, lint, full check)
 ├── .github/workflows/ci.yml      Continuous integration
-├── .config/nextest.toml          Test runner settings
-└── (root config files)           Tooling, lint rules, workspace definitions
+└── (root files)                  Task runner, formatting, Docker, agent rules
 ```
 
 ### 2.1 Root files
 
-| File                                  | What it does                                                                                                                                                         |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Cargo.toml`                          | Declares the Rust workspace and holds `[workspace.lints]`, the single place where Rust lint rules are defined.                                                       |
-| `Cargo.lock`                          | Exact Rust dependency versions. Committed so builds are reproducible.                                                                                                |
-| `rust-toolchain.toml`                 | Pins the Rust version and the `rustfmt` and `clippy` components. `rustup` installs them automatically.                                                               |
-| `rustfmt.toml`                        | Rust formatting rules.                                                                                                                                               |
-| `clippy.toml`                         | Clippy settings. Allows `unwrap`, `expect` and indexing inside tests only.                                                                                           |
-| `deny.toml`                           | `cargo-deny` policy: allowed licenses, security advisories, banned or duplicate crates.                                                                              |
-| `typos.toml`                          | Spell-check configuration.                                                                                                                                           |
-| `.config/nextest.toml`                | `cargo-nextest` settings (how tests are run and reported).                                                                                                           |
-| `package.json`                        | Root scripts: `dev`, `check`, `format`, `db:*`, `sqlx:*`. This is the command surface you normally use.                                                              |
-| `pnpm-workspace.yaml`                 | Lists the pnpm workspace members and which dependency build scripts may run.                                                                                         |
-| `pnpm-lock.yaml`                      | Exact JavaScript dependency versions.                                                                                                                                |
-| `turbo.json`                          | Turborepo task graph: task dependencies, cache inputs and outputs.                                                                                                   |
-| `compose.yaml`                        | Starts PostgreSQL 17 in Docker for development and tests.                                                                                                            |
-| `.env.example`                        | Documented template for the environment variables. Copy it to `.env`, which is git-ignored.                                                                          |
-| `lefthook.yml`                        | Git hooks: fast checks on commit, the full `pnpm check` on push.                                                                                                     |
-| `.prettierrc.json`, `.prettierignore` | Formatting rules for everything that is not Rust.                                                                                                                    |
-| `.gitignore`                          | Keeps build output, `node_modules`, `.env` and caches out of git.                                                                                                    |
-| `AGENTS.md`, `CLAUDE.md`              | Working rules for AI coding agents in this repository.                                                                                                               |
-| `scripts/check-no-comments.sh`        | Fails when Rust, TypeScript or JavaScript source contains a comment (only `eslint-disable` directives are allowed). Runs in `pnpm check` and in the pre-commit hook. |
-| `scripts/with-env.sh`                 | Runs any command with the variables from `.env` loaded. Variables that are already set win, so CI can inject its own.                                                |
-| `.sqlx/`                              | One JSON file per SQL query, produced by `pnpm sqlx:prepare`. Lets the project compile without a live database (`SQLX_OFFLINE`).                                     |
-| `.github/workflows/ci.yml`            | Starts PostgreSQL, then runs migrations, `pnpm check`, the generated-files check, the SQLx check and the Rust extras.                                                |
+| File                                  | What it does                                                                                                                                                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `justfile`                            | The command surface. `just` lists every recipe: `setup`, `dev`, `check`, `format`, `db-up`, `db-migrate`, `gen-api`, ... It loads `.env` automatically and never overrides variables that are already set. |
+| `compose.yaml`                        | Starts PostgreSQL 17 in Docker for development and tests.                                                                                                                                                  |
+| `.env.example`                        | Documented template for the environment variables. Copy it to `.env`, which is git-ignored.                                                                                                                |
+| `.prettierrc.json`, `.prettierignore` | Formatting rules for everything that is not Rust (Markdown, YAML, JSON, TypeScript).                                                                                                                       |
+| `.editorconfig`                       | Editor settings (UTF-8, LF, final newline, indentation) so every editor produces the same bytes.                                                                                                           |
+| `.gitattributes`                      | Forces LF line endings so formatting never differs between operating systems.                                                                                                                              |
+| `typos.toml`                          | Spell-check configuration.                                                                                                                                                                                 |
+| `.gitignore`                          | Keeps build output, `node_modules` and `.env` out of git.                                                                                                                                                  |
+| `AGENTS.md`, `CLAUDE.md`              | Working rules for AI coding agents in this repository.                                                                                                                                                     |
+| `scripts/check-no-comments.sh`        | Fails when Rust, TypeScript or JavaScript source contains a comment (only `eslint-disable` directives are allowed).                                                                                        |
+| `scripts/check-commit-msg.sh`         | Validates a commit message: a gitmoji, a space, then a capitalised imperative sentence of at most 72 characters without a trailing period.                                                                 |
+| `.githooks/pre-commit`                | Runs the formatting check (Rust and everything else), the no-comments check, the spell-check and the lints for the side you touched.                                                                       |
+| `.githooks/commit-msg`                | Rejects commit messages that break the gitmoji rule.                                                                                                                                                       |
+| `.githooks/pre-push`                  | Runs the whole `just check` before anything leaves your machine.                                                                                                                                           |
+| `.github/workflows/ci.yml`            | Starts PostgreSQL, applies migrations and runs `just check`, the same gate as the pre-push hook.                                                                                                           |
 
-## 3. Backend: `apps/api`
+Hooks are enabled by `just setup` (it sets `core.hooksPath` to `.githooks`). They fail loudly when a required tool is missing instead of skipping the check.
+
+## 3. Backend: `backend/`
 
 ```
-apps/api/
-├── Cargo.toml               Crate manifest (dependencies, lint inheritance)
-├── package.json             Lets Turborepo call cargo (dev, lint, test, build, ...)
+backend/
+├── Cargo.toml               Crate manifest: dependencies and the single place where Rust lint rules live
+├── Cargo.lock               Exact dependency versions
+├── rust-toolchain.toml      Pins the Rust version, rustfmt and clippy
+├── rustfmt.toml             Rust formatting rules
+├── clippy.toml              Clippy settings (unwrap, expect and indexing allowed in tests only)
+├── deny.toml                cargo-deny policy: licenses, security advisories, banned crates
+├── .config/nextest.toml     Test runner settings
+├── .sqlx/                   One JSON file per SQL query, from `just sqlx-prepare`; lets the project compile without a database
 ├── migrations/              Database schema, as numbered SQL files
 ├── src/
 │   ├── main.rs              Binary entry point
@@ -101,7 +95,7 @@ apps/api/
 
 | File           | What it does                                                                                                                                                                                                                                    |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main.rs`      | Deliberately tiny. `api` starts the server. `api openapi` prints the OpenAPI JSON, which is how `packages/api-types` is generated. Any fatal error is printed with its cause chain and the process exits non-zero.                              |
+| `main.rs`      | Deliberately tiny. `api` starts the server. `api openapi` prints the OpenAPI JSON, which is how `frontend/openapi.json` is generated. Any fatal error is printed with its cause chain and the process exits non-zero.                           |
 | `lib.rs`       | `run()` wires everything: telemetry, config, database pool, migrations, TCP listener, then serves until SIGTERM or Ctrl-C and drains in-flight requests before closing the pool.                                                                |
 | `app.rs`       | Builds the `Router`. Merges each feature's router, mounts `health` at the root and `auth` and `tasks` under `/api/v1`, and applies the middleware stack described in section 5.                                                                 |
 | `config.rs`    | Reads environment variables once into a typed `Config`. Every failure names the variable and the reason, so a misconfigured deploy fails loudly at startup.                                                                                     |
@@ -156,7 +150,7 @@ A feature may only use another feature through what its `mod.rs` re-exports. Eve
 
 ### 3.4 Migrations
 
-`migrations/` holds numbered, forward-only SQL files applied by `pnpm db:migrate` and again at server start.
+`migrations/` holds numbered, forward-only SQL files applied by `just db-migrate` and again at server start.
 
 | File                          | Creates                                                                |
 | ----------------------------- | ---------------------------------------------------------------------- |
@@ -179,12 +173,14 @@ These are integration tests compiled as one binary (`main.rs`). Each test gets i
 
 Pure unit tests live next to the code in `#[cfg(test)]` modules, for example the table in `error.rs` that maps every error variant to its status and code.
 
-## 4. Frontend: `apps/web`
+## 4. Frontend: `frontend/`
 
 ```
-apps/web/
+frontend/
 ├── index.html               Vite entry document
 ├── package.json             Scripts and dependencies
+├── pnpm-lock.yaml           Exact dependency versions
+├── openapi.json             OpenAPI document generated from the Rust code (never edit by hand)
 ├── vite.config.ts           Dev server (proxies /api to the backend) and Vitest config
 ├── tsconfig.json            Strict TypeScript settings
 ├── eslint.config.js         Lint rules, including feature-boundary rules
@@ -219,14 +215,14 @@ app  ──▶  features  ──▶  shared
 
 ### 4.3 `src/shared/`
 
-| File                     | What it does                                                                                                                                                    |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `env.ts`                 | Validates `import.meta.env` with zod at startup. A missing or invalid value fails immediately.                                                                  |
-| `report.ts`              | The only place allowed to use `console`. Everything unexpected is reported through it.                                                                          |
-| `api/client.ts`          | The typed `openapi-fetch` client built on `@app/api-types`, plus `request` and `requestEmpty` helpers that turn non-2xx responses into errors.                  |
-| `api/problem.ts`         | `parseProblem()` reads a problem response, `ApiError` and `NetworkError` carry it, and `describeError()` produces the text for the UI including the request id. |
-| `ui/ErrorAlert.tsx`      | The standard error display. It always shows the `request_id` so a user can quote it to support.                                                                 |
-| `ui/applyFieldErrors.ts` | Maps the `errors[]` array of a 422 response onto react-hook-form fields.                                                                                        |
+| File                     | What it does                                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `env.ts`                 | Validates `import.meta.env` with zod at startup. A missing or invalid value fails immediately.                                                                                  |
+| `report.ts`              | The only place allowed to use `console`. Everything unexpected is reported through it.                                                                                          |
+| `api/client.ts`          | The typed `openapi-fetch` client built on `api/schema.d.ts` (generated, never edit by hand), plus `request` and `requestEmpty` helpers that turn non-2xx responses into errors. |
+| `api/problem.ts`         | `parseProblem()` reads a problem response, `ApiError` and `NetworkError` carry it, and `describeError()` produces the text for the UI including the request id.                 |
+| `ui/ErrorAlert.tsx`      | The standard error display. It always shows the `request_id` so a user can quote it to support.                                                                                 |
+| `ui/applyFieldErrors.ts` | Maps the `errors[]` array of a 422 response onto react-hook-form fields.                                                                                                        |
 
 ### 4.4 `src/features/<name>/`
 
@@ -269,20 +265,21 @@ SetRequestId ▶ PropagateRequestId ▶ CORS ▶ BodyLimit (64 KiB) ▶ Timeout 
 
 ## 6. Quality gates
 
-| Gate                  | Tool                                          | Runs in                      |
-| --------------------- | --------------------------------------------- | ---------------------------- |
-| Rust formatting       | `rustfmt`                                     | `pnpm check`, pre-commit     |
-| Rust lint             | `clippy -D warnings` with `[workspace.lints]` | `pnpm check`, pre-commit     |
-| Rust tests            | `cargo-nextest` against real PostgreSQL       | `pnpm check`                 |
-| Dependencies          | `cargo-deny`, `cargo-machete`                 | `pnpm check:rust-extras`, CI |
-| SQL freshness         | `cargo sqlx prepare --check`                  | `pnpm sqlx:check`, CI        |
-| Web lint and types    | ESLint `strictTypeChecked`, `tsc`, `knip`     | `pnpm check`, pre-commit     |
-| Web tests             | Vitest, Testing Library, MSW                  | `pnpm check`                 |
-| No comments in source | `scripts/check-no-comments.sh`                | `pnpm check`, pre-commit     |
-| Formatting, spelling  | Prettier, `typos`                             | pre-commit, CI               |
-| Generated files       | `pnpm check:generated`                        | CI                           |
+| Gate                  | Tool                                      | Runs in                              |
+| --------------------- | ----------------------------------------- | ------------------------------------ |
+| Formatting            | `rustfmt`, Prettier                       | `just format-check`, pre-commit, CI  |
+| Spelling              | `typos`                                   | `just lint-typos`, pre-commit, CI    |
+| No comments in source | `scripts/check-no-comments.sh`            | `just lint-comments`, pre-commit, CI |
+| Commit message        | `scripts/check-commit-msg.sh`             | `commit-msg` hook                    |
+| Rust lint             | `clippy -D warnings` with `[lints]`       | `just backend-lint`, pre-commit, CI  |
+| Rust tests            | `cargo-nextest` against real PostgreSQL   | `just backend-test`, CI              |
+| Dependencies          | `cargo-deny`, `cargo-machete`             | `just backend-extras`, CI            |
+| SQL freshness         | `cargo sqlx prepare --check`              | `just sqlx-check`, CI                |
+| Web lint and types    | ESLint `strictTypeChecked`, `tsc`, `knip` | `just frontend-lint`, pre-commit, CI |
+| Web tests             | Vitest, Testing Library, MSW              | `just frontend-test`, CI             |
+| Generated files       | regenerate, then `git diff --exit-code`   | `just gen-api-check`, CI             |
 
-Hooks run the fast subset on every commit and the whole `pnpm check` before a push.
+The pre-commit hook checks formatting on every commit (so unformatted code can never be committed and a later `just format` never produces a surprise diff), and the pre-push hook runs the whole `just check`. Formatting is never applied silently by a hook: it fails and tells you to run `just format`.
 
 ## 7. Key decisions
 

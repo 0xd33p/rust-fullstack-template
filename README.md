@@ -1,11 +1,11 @@
 # Rust Full-Stack Template
 
-A production-grade, textbook-style full-stack example: a **Rust (Axum) backend** and a **React frontend** in one monorepo, organised by feature, with strict linting, explicit error handling and no silent failures. The example domain is user accounts (auth) and personal tasks.
+A production-grade, textbook-style full-stack example: a **Rust (Axum) backend** and a **React frontend** in two folders (`backend/` and `frontend/`), organised by feature, with strict linting, explicit error handling and no silent failures. The example domain is user accounts (auth) and personal tasks.
 
 ## Technology Stack and Features
 
 - ⚡ [**Axum**](https://github.com/tokio-rs/axum) on [Tokio](https://tokio.rs) for the Rust backend API.
-  - 🗄️ [**SQLx**](https://github.com/launchbadge/sqlx) for PostgreSQL access. Every query is checked against the real schema at compile time, with the metadata committed in `.sqlx/` so CI builds without a database.
+  - 🗄️ [**SQLx**](https://github.com/launchbadge/sqlx) for PostgreSQL access. Every query is checked against the real schema at compile time, with the metadata committed in `backend/.sqlx/` so CI builds without a database.
   - 📜 [**utoipa**](https://github.com/juhaku/utoipa) generates the OpenAPI document straight from the Rust code.
   - 🔍 [**validator**](https://github.com/Keats/validator) for request validation and [**tracing**](https://github.com/tokio-rs/tracing) for structured JSON logs.
   - 🧪 [**cargo-nextest**](https://nexte.st) integration tests that run against a real PostgreSQL database, one isolated database per test.
@@ -15,12 +15,12 @@ A production-grade, textbook-style full-stack example: a **Rust (Axum) backend**
   - 🔗 [openapi-typescript](https://openapi-ts.dev) and openapi-fetch give a fully typed client generated from the backend contract.
   - 🧪 [Vitest](https://vitest.dev), Testing Library and [MSW](https://mswjs.io) for component and API tests.
 - 🐘 [PostgreSQL 17](https://www.postgresql.org) as the database, started with [Docker Compose](https://docs.docker.com/compose/) for development.
-- 📦 [**Turborepo**](https://turborepo.dev) orchestrates one cached task graph over a Cargo workspace and a pnpm workspace.
+- 🧰 [**just**](https://just.systems) is the single command surface for both projects: `just check` runs everything CI runs.
 - 🔐 Authentication with opaque server-side sessions (HttpOnly, SameSite=Lax cookie) and Argon2id password hashing. See [ADR 0001](docs/adr/0001-session-cookies-instead-of-jwt.md).
 - 🧱 Feature-based layout on both sides: each feature owns its routes, logic, data access, types and tests.
 - 🚨 One error model end to end: every failure is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` response with a stable `code` and a `request_id`. Server errors are logged exactly once with their full cause chain. See [docs/ERRORS.md](docs/ERRORS.md).
 - 🛡️ Strict quality gates: clippy `pedantic` with `unwrap`, `expect`, `panic`, discarded `Result`s and `println!` denied, `unsafe` forbidden, ESLint `strictTypeChecked`, TypeScript `strict` with `noUncheckedIndexedAccess`, `cargo-deny`, `cargo-machete`, `typos` and `knip`.
-- 🪝 [lefthook](https://lefthook.dev) git hooks and a GitHub Actions CI workflow that run the same `pnpm check` gate.
+- 🪝 Plain git hooks (`.githooks/`) enforce gitmoji commit messages, formatting and lints, and run the same `just check` gate as the GitHub Actions CI workflow.
 - ✅ Graceful shutdown on SIGTERM and Ctrl-C, liveness and readiness probes, request timeouts, body size limits and a panic-catching layer.
 
 ### What the app does
@@ -40,16 +40,16 @@ A production-grade, textbook-style full-stack example: a **Rust (Axum) backend**
 - The Cargo tools used by the quality gates:
 
 ```bash
-cargo install --locked sqlx-cli cargo-nextest cargo-deny cargo-machete typos-cli
+cargo install --locked just sqlx-cli cargo-nextest cargo-deny cargo-machete typos-cli
 ```
 
 ### Run it
 
 ```bash
 cp .env.example .env
-pnpm install
-pnpm db:up && pnpm db:migrate
-pnpm dev
+just setup
+just db-up db-migrate
+just dev
 ```
 
 - Web app: <http://localhost:5173> (proxies `/api` to the backend)
@@ -59,10 +59,10 @@ pnpm dev
 ### Run the full quality gate
 
 ```bash
-pnpm check
+just check
 ```
 
-This is exactly what CI runs: format check, lint, type check, tests and production builds for both Rust and the web app.
+This is exactly what CI and the pre-push hook run: format check, comment and spelling checks, lint, tests, production builds, dependency policy, SQL metadata and generated-file freshness, for both Rust and the web app.
 
 ## Configure
 
@@ -80,19 +80,27 @@ All configuration comes from environment variables, copied from `.env.example` i
 
 ## Development Workflow
 
-| Command                                 | When to run it                                                               |
-| --------------------------------------- | ---------------------------------------------------------------------------- |
-| `pnpm dev`                              | Start the API and the web app together                                       |
-| `pnpm check`                            | Full gate: format, lint, type check, test, build                             |
-| `pnpm format`                           | Format Rust and web code                                                     |
-| `pnpm db:up`                            | Start PostgreSQL in Docker                                                   |
-| `pnpm db:migrate`                       | Apply migrations from `apps/api/migrations`                                  |
-| `pnpm sqlx:prepare`                     | Refresh `.sqlx/` after changing any SQL query                                |
-| `pnpm --filter @app/api-types generate` | Regenerate `openapi.json` and TypeScript types after changing DTOs or routes |
-| `pnpm check:generated`                  | Fail if the committed generated files are out of date                        |
-| `pnpm check:rust-extras`                | `cargo deny`, `cargo machete` and `typos`                                    |
+| Command             | When to run it                                                               |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `just`              | List every recipe                                                            |
+| `just setup`        | Once after cloning: install web dependencies and enable the git hooks        |
+| `just dev`          | Start the API and the web app together                                       |
+| `just check`        | Full gate: format, lint, test, build, dependency policy, generated files     |
+| `just format`       | Rewrite Rust and web code into the canonical format                          |
+| `just db-up`        | Start PostgreSQL in Docker                                                   |
+| `just db-migrate`   | Apply migrations from `backend/migrations`                                   |
+| `just sqlx-prepare` | Refresh `backend/.sqlx/` after changing any SQL query                        |
+| `just gen-api`      | Regenerate `openapi.json` and TypeScript types after changing DTOs or routes |
 
 The API contract has a single source of truth: the Rust code. Change a DTO or a route, regenerate the types, and the TypeScript compiler then points at every frontend call that no longer matches.
+
+## Git Workflow
+
+`just setup` enables the hooks in `.githooks/`:
+
+- `commit-msg`: the subject must be `<gitmoji> <Capitalised imperative sentence>`, at most 72 characters, no trailing period. Example: `✨ Add task search`. This keeps history machine-readable for changelog generation.
+- `pre-commit`: fails on unformatted code, comments in source, typos and lint errors. It never reformats silently: run `just format`.
+- `pre-push`: runs the full `just check`.
 
 ## Documentation
 
