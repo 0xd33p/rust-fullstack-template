@@ -19,8 +19,9 @@ A production-grade, textbook-style full-stack example: a **Rust (Axum) backend**
 - 🔐 Authentication with opaque server-side sessions (HttpOnly, SameSite=Lax cookie) and Argon2id password hashing. See [ADR 0001](docs/adr/0001-session-cookies-instead-of-jwt.md).
 - 🧱 Feature-based layout on both sides: each feature owns its routes, logic, data access, types and tests.
 - 🚨 One error model end to end: every failure is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` response with a stable `code` and a `request_id`. Server errors are logged exactly once with their full cause chain. See [docs/ERRORS.md](docs/ERRORS.md).
-- 🛡️ Strict quality gates: clippy `pedantic` with `unwrap`, `expect`, `panic`, discarded `Result`s and `println!` denied, `unsafe` forbidden, ESLint `strictTypeChecked`, TypeScript `strict` with `noUncheckedIndexedAccess`, `cargo-deny`, `cargo-machete`, `typos` and `knip`.
+- 🛡️ Strict quality gates: clippy `pedantic` with `unwrap`, `expect`, `panic`, discarded `Result`s and `println!` denied, `unsafe` forbidden, ESLint `strictTypeChecked`, TypeScript `strict` with `noUncheckedIndexedAccess`, `cargo-deny`, `cargo-machete`, `typos` and `knip`, plus size, complexity and copy-paste limits (`jscpd`) that push you to split code by responsibility.
 - 🪝 Plain git hooks (`.githooks/`) enforce gitmoji commit messages, formatting and lints, and run the same `just check` gate as the GitHub Actions CI workflow.
+- 🤖 [Dependabot](https://docs.github.com/en/code-security/dependabot) opens grouped weekly update pull requests for Cargo, npm, GitHub Actions and Docker Compose, with a cooldown for fresh releases.
 - ✅ Graceful shutdown on SIGTERM and Ctrl-C, liveness and readiness probes, request timeouts, body size limits and a panic-catching layer.
 
 ### What the app does
@@ -131,7 +132,7 @@ The API contract has a single source of truth: the Rust code. Change a DTO or a 
 `just setup` enables the hooks in `.githooks/`:
 
 - `commit-msg`: the subject must be `<gitmoji> <Capitalised imperative sentence>`, at most 72 characters, no trailing period. Example: `✨ Add task search`. This keeps history machine-readable for changelog generation.
-- `pre-commit`: fails on unformatted code, comments in source, typos and lint errors. It never reformats silently: run `just format`.
+- `pre-commit`: fails on unformatted code, comments in source, oversized files, typos and lint errors. It never reformats silently: run `just format`.
 - `pre-push`: runs the full `just check`.
 
 ## Documentation

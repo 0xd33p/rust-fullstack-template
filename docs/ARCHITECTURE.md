@@ -41,23 +41,25 @@ rust-fullstack-template/
 
 ### 2.1 Root files
 
-| File                                  | What it does                                                                                                                                                                                               |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `justfile`                            | The command surface. `just` lists every recipe: `setup`, `dev`, `check`, `format`, `db-up`, `db-migrate`, `gen-api`, ... It loads `.env` automatically and never overrides variables that are already set. |
-| `compose.yaml`                        | Starts PostgreSQL 17 in Docker for development and tests.                                                                                                                                                  |
-| `.env.example`                        | Documented template for the environment variables. Copy it to `.env`, which is git-ignored.                                                                                                                |
-| `.prettierrc.json`, `.prettierignore` | Formatting rules for everything that is not Rust (Markdown, YAML, JSON, TypeScript).                                                                                                                       |
-| `.editorconfig`                       | Editor settings (UTF-8, LF, final newline, indentation) so every editor produces the same bytes.                                                                                                           |
-| `.gitattributes`                      | Forces LF line endings so formatting never differs between operating systems.                                                                                                                              |
-| `typos.toml`                          | Spell-check configuration.                                                                                                                                                                                 |
-| `.gitignore`                          | Keeps build output, `node_modules` and `.env` out of git.                                                                                                                                                  |
-| `AGENTS.md`, `CLAUDE.md`              | Working rules for AI coding agents in this repository.                                                                                                                                                     |
-| `scripts/check-no-comments.sh`        | Fails when Rust, TypeScript or JavaScript source contains a comment (only `eslint-disable` directives are allowed).                                                                                        |
-| `scripts/check-commit-msg.sh`         | Validates a commit message: a gitmoji, a space, then a capitalised imperative sentence of at most 72 characters without a trailing period.                                                                 |
-| `.githooks/pre-commit`                | Runs the formatting check (Rust and everything else), the no-comments check, the spell-check and the lints for the side you touched.                                                                       |
-| `.githooks/commit-msg`                | Rejects commit messages that break the gitmoji rule.                                                                                                                                                       |
-| `.githooks/pre-push`                  | Runs the whole `just check` before anything leaves your machine.                                                                                                                                           |
-| `.github/workflows/ci.yml`            | Starts PostgreSQL, applies migrations and runs `just check`, the same gate as the pre-push hook.                                                                                                           |
+| File                                                        | What it does                                                                                                                                                                                                              |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `justfile`                                                  | The command surface. `just` lists every recipe: `setup`, `dev`, `check`, `format`, `db-up`, `db-migrate`, `gen-api`, ... It loads `.env` automatically and never overrides variables that are already set.                |
+| `compose.yaml`                                              | Starts PostgreSQL 17 in Docker for development and tests.                                                                                                                                                                 |
+| `.env.example`                                              | Documented template for the environment variables. Copy it to `.env`, which is git-ignored.                                                                                                                               |
+| `.prettierrc.json`, `.prettierignore`                       | Formatting rules for everything that is not Rust (Markdown, YAML, JSON, TypeScript).                                                                                                                                      |
+| `.editorconfig`                                             | Editor settings (UTF-8, LF, final newline, indentation) so every editor produces the same bytes.                                                                                                                          |
+| `.gitattributes`                                            | Forces LF line endings so formatting never differs between operating systems.                                                                                                                                             |
+| `typos.toml`                                                | Spell-check configuration.                                                                                                                                                                                                |
+| `.gitignore`                                                | Keeps build output, `node_modules` and `.env` out of git.                                                                                                                                                                 |
+| `AGENTS.md`, `CLAUDE.md`                                    | Working rules for AI coding agents in this repository.                                                                                                                                                                    |
+| `scripts/check-no-comments.sh`                              | Fails when Rust, TypeScript or JavaScript source contains a comment (only `eslint-disable` directives are allowed).                                                                                                       |
+| `scripts/check-file-size.sh`, `scripts/file-size-allow.txt` | Fails when a Rust file has more than 300 code lines, unless the file is listed in the allowlist with a reason. Stale allowlist entries fail too.                                                                          |
+| `scripts/check-commit-msg.sh`                               | Validates a commit message: a gitmoji, a space, then a capitalised imperative sentence of at most 72 characters without a trailing period.                                                                                |
+| `.githooks/pre-commit`                                      | Runs the formatting check (Rust and everything else), the no-comments check, the spell-check and the lints for the side you touched.                                                                                      |
+| `.githooks/commit-msg`                                      | Rejects commit messages that break the gitmoji rule.                                                                                                                                                                      |
+| `.githooks/pre-push`                                        | Runs the whole `just check` before anything leaves your machine.                                                                                                                                                          |
+| `.github/dependabot.yml`                                    | Weekly dependency update pull requests for Cargo, npm (pnpm), GitHub Actions and Docker Compose, with minor and patch updates grouped, a cooldown for new releases and major `typescript` updates skipped (see ADR 0003). |
+| `.github/workflows/ci.yml`                                  | Starts PostgreSQL, applies migrations and runs `just check`, the same gate as the pre-push hook.                                                                                                                          |
 
 Hooks are enabled by `just setup` (it sets `core.hooksPath` to `.githooks`). They fail loudly when a required tool is missing instead of skipping the check.
 
@@ -81,7 +83,7 @@ backend/
 │   ├── config.rs            Environment variables -> validated Config
 │   ├── state.rs             AppState shared by every handler
 │   ├── telemetry.rs         Logging setup
-│   ├── error.rs             AppError and RFC 9457 problem responses
+│   ├── error/               AppError and RFC 9457 problem responses (one folder, one file per responsibility)
 │   ├── extract.rs           Request extractors with uniform error handling
 │   └── features/            One folder per feature
 │       ├── mod.rs
@@ -93,16 +95,16 @@ backend/
 
 ### 3.1 Cross-cutting files in `src/`
 
-| File           | What it does                                                                                                                                                                                                                                    |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main.rs`      | Deliberately tiny. `api` starts the server. `api openapi` prints the OpenAPI JSON, which is how `frontend/openapi.json` is generated. Any fatal error is printed with its cause chain and the process exits non-zero.                           |
-| `lib.rs`       | `run()` wires everything: telemetry, config, database pool, migrations, TCP listener, then serves until SIGTERM or Ctrl-C and drains in-flight requests before closing the pool.                                                                |
-| `app.rs`       | Builds the `Router`. Merges each feature's router, mounts `health` at the root and `auth` and `tasks` under `/api/v1`, and applies the middleware stack described in section 5.                                                                 |
-| `config.rs`    | Reads environment variables once into a typed `Config`. Every failure names the variable and the reason, so a misconfigured deploy fails loudly at startup.                                                                                     |
-| `state.rs`     | `AppState`: the database pool and the shared `Config`. Passed to handlers by Axum.                                                                                                                                                              |
-| `telemetry.rs` | Initialises `tracing` with JSON logs and the `RUST_LOG` filter.                                                                                                                                                                                 |
-| `error.rs`     | The one error type the HTTP layer understands (`AppError`) and its conversion to `application/problem+json`. Also holds the `error_context` middleware that logs server errors exactly once, and the panic handler. See [ERRORS.md](ERRORS.md). |
-| `extract.rs`   | `ValidatedJson`, `ValidatedQuery` and `AppPath`. They wrap Axum's extractors so malformed JSON, failed validation or a bad path parameter produce the same problem format instead of Axum's default plain-text rejection.                       |
+| File           | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main.rs`      | Deliberately tiny. `api` starts the server. `api openapi` prints the OpenAPI JSON, which is how `frontend/openapi.json` is generated. Any fatal error is printed with its cause chain and the process exits non-zero.                                                                                                                                                                                                                                                                                                            |
+| `lib.rs`       | `run()` wires everything: telemetry, config, database pool, migrations, TCP listener, then serves until SIGTERM or Ctrl-C and drains in-flight requests before closing the pool.                                                                                                                                                                                                                                                                                                                                                 |
+| `app.rs`       | Builds the `Router`. Merges each feature's router, mounts `health` at the root and `auth` and `tasks` under `/api/v1`, and applies the middleware stack described in section 5.                                                                                                                                                                                                                                                                                                                                                  |
+| `config.rs`    | Reads environment variables once into a typed `Config`. Every failure names the variable and the reason, so a misconfigured deploy fails loudly at startup.                                                                                                                                                                                                                                                                                                                                                                      |
+| `state.rs`     | `AppState`: the database pool and the shared `Config`. Passed to handlers by Axum.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `telemetry.rs` | Initialises `tracing` with JSON logs and the `RUST_LOG` filter.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `error/`       | The one error type the HTTP layer understands (`AppError`) and its conversion to `application/problem+json`, split by responsibility: `app_error.rs` (the error enum, its mapping to a problem and the `From` conversions), `problem.rs` (the RFC 9457 body and how it is rendered), `middleware.rs` (`error_context`, which logs server errors exactly once, and the panic handler) and `tests.rs`. `mod.rs` re-exports the public names, so the rest of the code imports `crate::error::AppError`. See [ERRORS.md](ERRORS.md). |
+| `extract.rs`   | `ValidatedJson`, `ValidatedQuery` and `AppPath`. They wrap Axum's extractors so malformed JSON, failed validation or a bad path parameter produce the same problem format instead of Axum's default plain-text rejection.                                                                                                                                                                                                                                                                                                        |
 
 ### 3.2 Anatomy of a feature
 
@@ -171,7 +173,7 @@ These are integration tests compiled as one binary (`main.rs`). Each test gets i
 | `auth.rs`   | Register, login, logout, session expiry, no account enumeration                       |
 | `tasks.rs`  | CRUD, ownership, pagination, version conflicts                                        |
 
-Pure unit tests live next to the code in `#[cfg(test)]` modules, for example the table in `error.rs` that maps every error variant to its status and code.
+Pure unit tests live next to the code in `#[cfg(test)]` modules, for example the table in `error/tests.rs` that maps every error variant to its status and code.
 
 ## 4. Frontend: `frontend/`
 
@@ -265,19 +267,22 @@ SetRequestId ▶ PropagateRequestId ▶ CORS ▶ BodyLimit (64 KiB) ▶ Timeout 
 
 ## 6. Quality gates
 
-| Gate                  | Tool                                      | Runs in                              |
-| --------------------- | ----------------------------------------- | ------------------------------------ |
-| Formatting            | `rustfmt`, Prettier                       | `just format-check`, pre-commit, CI  |
-| Spelling              | `typos`                                   | `just lint-typos`, pre-commit, CI    |
-| No comments in source | `scripts/check-no-comments.sh`            | `just lint-comments`, pre-commit, CI |
-| Commit message        | `scripts/check-commit-msg.sh`             | `commit-msg` hook                    |
-| Rust lint             | `clippy -D warnings` with `[lints]`       | `just backend-lint`, pre-commit, CI  |
-| Rust tests            | `cargo-nextest` against real PostgreSQL   | `just backend-test`, CI              |
-| Dependencies          | `cargo-deny`, `cargo-machete`             | `just backend-extras`, CI            |
-| SQL freshness         | `cargo sqlx prepare --check`              | `just sqlx-check`, CI                |
-| Web lint and types    | ESLint `strictTypeChecked`, `tsc`, `knip` | `just frontend-lint`, pre-commit, CI |
-| Web tests             | Vitest, Testing Library, MSW              | `just frontend-test`, CI             |
-| Generated files       | regenerate, then `git diff --exit-code`   | `just gen-api-check`, CI             |
+| Gate                  | Tool                                               | Runs in                                   |
+| --------------------- | -------------------------------------------------- | ----------------------------------------- |
+| Formatting            | `rustfmt`, Prettier                                | `just format-check`, pre-commit, CI       |
+| Spelling              | `typos`                                            | `just lint-typos`, pre-commit, CI         |
+| No comments in source | `scripts/check-no-comments.sh`                     | `just lint-comments`, pre-commit, CI      |
+| File size             | `scripts/check-file-size.sh`, ESLint `max-lines`   | `just lint-size`, pre-commit, CI          |
+| Duplication           | `jscpd` (exact, renamed and near-identical)        | `just lint-duplication`, CI               |
+| Complexity            | clippy `cognitive_complexity`, ESLint `complexity` | `just backend-lint`, `just frontend-lint` |
+| Commit message        | `scripts/check-commit-msg.sh`                      | `commit-msg` hook                         |
+| Rust lint             | `clippy -D warnings` with `[lints]`                | `just backend-lint`, pre-commit, CI       |
+| Rust tests            | `cargo-nextest` against real PostgreSQL            | `just backend-test`, CI                   |
+| Dependencies          | `cargo-deny`, `cargo-machete`                      | `just backend-extras`, CI                 |
+| SQL freshness         | `cargo sqlx prepare --check`                       | `just sqlx-check`, CI                     |
+| Web lint and types    | ESLint `strictTypeChecked`, `tsc`, `knip`          | `just frontend-lint`, pre-commit, CI      |
+| Web tests             | Vitest, Testing Library, MSW                       | `just frontend-test`, CI                  |
+| Generated files       | regenerate, then `git diff --exit-code`            | `just gen-api-check`, CI                  |
 
 The pre-commit hook checks formatting on every commit (so unformatted code can never be committed and a later `just format` never produces a surprise diff), and the pre-push hook runs the whole `just check`. Formatting is never applied silently by a hook: it fails and tells you to run `just format`.
 
