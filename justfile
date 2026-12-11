@@ -2,6 +2,7 @@ set dotenv-load := true
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 prettier := "frontend/node_modules/.bin/prettier"
+jscpd := "frontend/node_modules/.bin/jscpd"
 
 default:
     @just --list --unsorted
@@ -49,6 +50,17 @@ format-check:
 lint-comments:
     scripts/check-no-comments.sh
 
+# Fail if a Rust file outgrows the size limit (TypeScript is limited by ESLint).
+lint-size:
+    scripts/check-file-size.sh
+
+# Fail on copy-pasted or structurally near-identical code (tests, generated files excluded).
+lint-duplication:
+    {{jscpd}} --no-colors --exit-code 1 --ignore-identifiers=consistent --similarity=0.9 \
+        --min-lines 10 --min-tokens 70 \
+        --ignore "**/schema.d.ts,**/*.test.ts,**/*.test.tsx,**/tests/**,**/tests.rs,**/migrations/**,**/node_modules/**,**/target/**" \
+        backend/src frontend/src
+
 # Fail on misspellings anywhere in the repo.
 lint-typos:
     typos
@@ -94,7 +106,7 @@ gen-api-check: gen-api
     git diff --exit-code -- frontend/openapi.json frontend/src/shared/api/schema.d.ts
 
 # Everything CI runs. Needs a migrated database (just db-up db-migrate).
-check: format-check lint-comments lint-typos backend-lint backend-test backend-build backend-extras sqlx-check frontend-lint frontend-test frontend-build gen-api-check
+check: format-check lint-comments lint-size lint-duplication lint-typos backend-lint backend-test backend-build backend-extras sqlx-check frontend-lint frontend-test frontend-build gen-api-check
 
 # Validate a commit message file the way the commit-msg hook does.
 commit-msg-check file:
