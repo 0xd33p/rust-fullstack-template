@@ -1,0 +1,49 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [".env.example", "rust-toolchain.toml"],
+  "tasks": {
+    "generate": {
+      "inputs": [
+        "$TURBO_ROOT$/apps/api/src/**",
+        "$TURBO_ROOT$/apps/api/Cargo.toml",
+        "$TURBO_ROOT$/Cargo.lock"
+      ],
+      "outputs": ["openapi.json", "src/schema.d.ts"]
+    },
+    "format:check": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/rustfmt.toml", "$TURBO_ROOT$/.prettierrc.json"]
+    },
+    "lint": {
+      "dependsOn": ["^generate"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/Cargo.toml",
+        "$TURBO_ROOT$/Cargo.lock",
+        "$TURBO_ROOT$/clippy.toml",
+        "$TURBO_ROOT$/.sqlx/**"
+      ]
+    },
+    "typecheck": { "dependsOn": ["^generate"] },
+    "test": {
+      "dependsOn": ["^generate"],
+      "env": ["DATABASE_URL"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/Cargo.toml",
+        "$TURBO_ROOT$/Cargo.lock",
+        "$TURBO_ROOT$/.sqlx/**"
+      ]
+    },
+    "build": {
+      "dependsOn": ["^generate"],
+      "outputs": ["dist/**", "../../target/release/api"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/Cargo.toml",
+        "$TURBO_ROOT$/Cargo.lock",
+        "$TURBO_ROOT$/.sqlx/**"
+      ]
+    },
+    "dev": { "cache": false, "persistent": true }
+  }
+}

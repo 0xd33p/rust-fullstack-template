@@ -1,0 +1,6 @@
+[files]
+# Docs are written in Vietnamese; typos only knows English dictionaries.
+extend-exclude = [
+  "pnpm-lock.yaml", "Cargo.lock", ".sqlx/**", "packages/api-types/openapi.json",
+  "docs/**", "README.md",
+]

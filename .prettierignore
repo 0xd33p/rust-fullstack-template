@@ -1,0 +1,14 @@
+target
+node_modules
+dist
+coverage
+.sqlx
+.turbo
+pnpm-lock.yaml
+Cargo.lock
+packages/api-types/openapi.json
+packages/api-types/src/schema.d.ts
+*.rs
+*.sql
+*.toml
+compose.yaml

@@ -1,0 +1,26 @@
+# Fast local gate. The authoritative gate is CI (`pnpm check`).
+pre-commit:
+  parallel: true
+  jobs:
+    - name: rustfmt
+      glob: '*.rs'
+      run: cargo fmt --all -- --check
+    - name: clippy
+      glob: '*.rs'
+      run: scripts/with-env.sh cargo clippy --workspace --all-targets -- -D warnings
+    - name: prettier
+      glob: '*.{ts,tsx,js,json,md,css,yml,yaml,html}'
+      run: pnpm exec prettier --check {staged_files}
+    - name: eslint
+      glob: 'apps/web/**/*.{ts,tsx}'
+      root: apps/web
+      run: pnpm exec eslint --max-warnings 0 {staged_files}
+    - name: no-comments
+      glob: '*.{rs,ts,tsx,js}'
+      run: scripts/check-no-comments.sh
+    - name: typos
+      run: typos {staged_files}
+pre-push:
+  jobs:
+    - name: full check
+      run: pnpm check
