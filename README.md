@@ -34,13 +34,45 @@ A production-grade, textbook-style full-stack example: a **Rust (Axum) backend**
 
 ### Prerequisites
 
-- [Rust](https://rustup.rs). The version is pinned in `rust-toolchain.toml`, so `rustup` installs it automatically.
-- [Node.js](https://nodejs.org) 22 or newer and [pnpm](https://pnpm.io).
-- [Docker](https://docs.docker.com/get-docker/) with Compose, for PostgreSQL.
-- The Cargo tools used by the quality gates:
+Install these once per machine. The commands below are for Ubuntu; on other systems use the linked installers.
+
+1. **System packages** (a C linker and OpenSSL headers that some Cargo tools need):
+
+   ```bash
+   sudo apt update
+   sudo apt install -y build-essential pkg-config libssl-dev curl git
+   ```
+
+2. **[Rust](https://rustup.rs)** (installs `rustc`, `cargo`, `rustfmt` and `clippy`). The version is pinned in `backend/rust-toolchain.toml`, so `rustup` fetches it automatically on the first build:
+
+   ```bash
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+   . "$HOME/.cargo/env"
+   ```
+
+3. **Cargo tools** used by the quality gates (compiled from source, this takes a few minutes):
+
+   ```bash
+   cargo install --locked just cargo-nextest cargo-deny cargo-machete typos-cli
+   cargo install --locked sqlx-cli --no-default-features --features rustls,postgres
+   ```
+
+4. **[Node.js](https://nodejs.org) 22 or newer and [pnpm](https://pnpm.io) 12.** Recent Node releases no longer ship `corepack`, so install pnpm with npm:
+
+   ```bash
+   npm install -g pnpm@12.23.0
+   ```
+
+5. **[Docker](https://docs.docker.com/engine/install/ubuntu/) with Compose**, for PostgreSQL. To run it without `sudo`, add yourself to the `docker` group and log in again:
+
+   ```bash
+   sudo usermod -aG docker "$USER"
+   ```
+
+Check everything is available:
 
 ```bash
-cargo install --locked just sqlx-cli cargo-nextest cargo-deny cargo-machete typos-cli
+cargo --version && just --version && sqlx --version && cargo nextest --version && cargo deny --version && cargo machete --version && typos --version && node --version && pnpm --version && docker compose version
 ```
 
 ### Run it
