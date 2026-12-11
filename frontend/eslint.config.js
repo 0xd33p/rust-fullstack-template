@@ -106,6 +106,15 @@ export default defineConfig(
     },
   },
   {
+    name: 'shadcn template markup is long by design; only the function length limit is lifted',
+    files: [
+      'src/features/auth/components/login-form.tsx',
+      'src/features/auth/components/signup-form.tsx',
+      'src/layouts/**',
+    ],
+    rules: { 'max-lines-per-function': 'off' },
+  },
+  {
     files: ['src/shared/report.ts'],
     rules: { 'no-console': 'off' },
   },
