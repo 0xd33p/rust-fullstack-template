@@ -1,7 +1,7 @@
-import { ErrorAlert } from '@/shared/ui/ErrorAlert';
-import { Button } from '@/shared/vendor/shadcn/ui/button';
-import { Card, CardContent } from '@/shared/vendor/shadcn/ui/card';
-import { NativeSelect, NativeSelectOption } from '@/shared/vendor/shadcn/ui/native-select';
+import { ErrorAlert } from '@/shared/components/ErrorAlert';
+import { Button } from '@/shared/ui/button';
+import { Card, CardContent } from '@/shared/ui/card';
+import { NativeSelect, NativeSelectOption } from '@/shared/ui/native-select';
 import type { Task, TaskStatus } from '../api';
 import { useDeleteTask, useUpdateTask } from '../hooks';
 

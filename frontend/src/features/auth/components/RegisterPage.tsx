@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router';
-import { AuthLayout } from '@/shared/layout';
+import { AuthLayout } from '@/layouts';
 import { useRegister } from '../hooks';
 import { registerSchema } from '../schemas';
 import { CredentialsForm } from './CredentialsForm';

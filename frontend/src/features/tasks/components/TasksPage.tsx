@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ListChecksIcon, LogOutIcon } from 'lucide-react';
 import { meQuery, useLogout } from '@/features/auth';
-import { DashboardLayout } from '@/shared/layout';
-import { ErrorAlert } from '@/shared/ui/ErrorAlert';
-import { Button } from '@/shared/vendor/shadcn/ui/button';
+import { DashboardLayout } from '@/layouts';
+import { ErrorAlert } from '@/shared/components/ErrorAlert';
+import { Button } from '@/shared/ui/button';
 import { CreateTaskForm } from './CreateTaskForm';
 import { TaskList } from './TaskList';
 

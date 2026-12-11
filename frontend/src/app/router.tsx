@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-router';
 import { LoginPage, meQuery, RegisterPage } from '@/features/auth';
 import { TasksPage } from '@/features/tasks';
-import { ErrorAlert } from '@/shared/ui/ErrorAlert';
+import { ErrorAlert } from '@/shared/components/ErrorAlert';
 
 interface RouterContext {
   queryClient: QueryClient;

@@ -2,11 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
-import { applyFieldErrors } from '@/shared/ui/applyFieldErrors';
-import { ErrorAlert } from '@/shared/ui/ErrorAlert';
-import { FormField } from '@/shared/ui/FormField';
-import { Button } from '@/shared/vendor/shadcn/ui/button';
-import { FieldGroup } from '@/shared/vendor/shadcn/ui/field';
+import { applyFieldErrors } from '@/shared/lib/applyFieldErrors';
+import { ErrorAlert } from '@/shared/components/ErrorAlert';
+import { FormField } from '@/shared/components/FormField';
+import { Button } from '@/shared/ui/button';
+import { FieldGroup } from '@/shared/ui/field';
 import type { loginSchema, registerSchema } from '../schemas';
 
 type Schema = typeof loginSchema | typeof registerSchema;

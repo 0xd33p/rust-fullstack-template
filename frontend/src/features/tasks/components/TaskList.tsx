@@ -1,5 +1,5 @@
-import { ErrorAlert } from '@/shared/ui/ErrorAlert';
-import { Button } from '@/shared/vendor/shadcn/ui/button';
+import { ErrorAlert } from '@/shared/components/ErrorAlert';
+import { Button } from '@/shared/ui/button';
 import { useTasks } from '../hooks';
 import { TaskItem } from './TaskItem';
 
