@@ -109,6 +109,8 @@ All configuration comes from environment variables, copied from `.env.example` i
 | `API_ALLOWED_ORIGIN`    | `http://localhost:5173`                 | The single origin allowed by CORS               |
 | `API_COOKIE_SECURE`     | `false`                                 | Set to `true` behind HTTPS in production        |
 | `API_SESSION_TTL_HOURS` | `168`                                   | Session lifetime                                |
+| `ADMIN_EMAIL`           | required                                | Email of the first admin, created at startup    |
+| `ADMIN_PASSWORD`        | required                                | Password of the first admin (12-128 characters) |
 | `RUST_LOG`              | `info,api=debug,sqlx=warn`              | Log filter                                      |
 | `SQLX_OFFLINE`          | `false`                                 | `true` uses `.sqlx/` instead of a live database |
 

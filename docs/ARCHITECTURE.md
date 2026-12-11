@@ -135,11 +135,12 @@ A feature may only use another feature through what its `mod.rs` re-exports. Eve
 
 **`auth/`** handles accounts and sessions: `POST /api/v1/auth/register`, `login`, `logout` and `GET /api/v1/auth/me`. Besides the standard files it has three more:
 
-| File           | What it does                                                                                                                                 |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `password.rs`  | Argon2id hashing and verification. Runs on a blocking thread so it never stalls the async runtime.                                           |
-| `token.rs`     | Generates the random 256-bit session token and its SHA-256 hash. Only the hash is stored in the database.                                    |
-| `extractor.rs` | `AuthUser`: an extractor that reads the session cookie and resolves the signed-in user. Any handler that takes an `AuthUser` requires login. |
+| File           | What it does                                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bootstrap.rs` | `ensure_admin`: creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` at startup. It never overwrites an existing admin, and it stops startup if that email already belongs to a non-admin account. |
+| `password.rs`  | Argon2id hashing and verification. Runs on a blocking thread so it never stalls the async runtime.                                                                                                            |
+| `token.rs`     | Generates the random 256-bit session token and its SHA-256 hash. Only the hash is stored in the database.                                                                                                     |
+| `extractor.rs` | `AuthUser`: an extractor that reads the session cookie and resolves the signed-in user. Any handler that takes an `AuthUser` requires login.                                                                  |
 
 `tasks/` uses `AuthUser` from `auth` through its public API, which is the model for how features collaborate.
 
@@ -158,6 +159,7 @@ A feature may only use another feature through what its `mod.rs` re-exports. Eve
 | ----------------------------- | ---------------------------------------------------------------------- |
 | `0001_users_and_sessions.sql` | `users` and `sessions` tables, with `CHECK` constraints on invariants  |
 | `0002_tasks.sql`              | the `task_status` enum and the `tasks` table with its pagination index |
+| `0003_user_role.sql`          | the `user_role` enum (`user`, `admin`) and `users.role`                |
 
 Constraints live in the database as well as in the Rust code, so a bug in the application becomes a loud error instead of corrupt data. The reasoning is in [ADR 0002](adr/0002-sqlx-and-forward-only-migrations.md).
 
