@@ -42,7 +42,17 @@ pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 pub async fn run() -> Result<(), RunError> {
     telemetry::init()?;
     let config = Config::from_env()?;
+    let pool = connect_database(&config).await?;
+    let listener = bind(&config).await?;
 
+    let result = serve(listener, AppState::new(pool.clone(), config)).await;
+
+    pool.close().await;
+    tracing::info!("shutdown complete");
+    result
+}
+
+async fn connect_database(config: &Config) -> Result<sqlx::PgPool, RunError> {
     let pool = PgPoolOptions::new()
         .max_connections(10)
         .acquire_timeout(Duration::from_secs(5))
@@ -50,7 +60,10 @@ pub async fn run() -> Result<(), RunError> {
         .await
         .map_err(RunError::Database)?;
     MIGRATOR.run(&pool).await?;
+    Ok(pool)
+}
 
+async fn bind(config: &Config) -> Result<tokio::net::TcpListener, RunError> {
     let listener = tokio::net::TcpListener::bind(config.bind_addr)
         .await
         .map_err(|source| RunError::Bind {
@@ -58,16 +71,14 @@ pub async fn run() -> Result<(), RunError> {
             source,
         })?;
     tracing::info!(addr = %config.bind_addr, "api listening");
+    Ok(listener)
+}
 
-    let state = AppState::new(pool.clone(), config);
-    let result = axum::serve(listener, app::router(state))
+async fn serve(listener: tokio::net::TcpListener, state: AppState) -> Result<(), RunError> {
+    axum::serve(listener, app::router(state))
         .with_graceful_shutdown(shutdown_signal())
         .await
-        .map_err(RunError::Serve);
-
-    pool.close().await;
-    tracing::info!("shutdown complete");
-    result
+        .map_err(RunError::Serve)
 }
 
 async fn shutdown_signal() {

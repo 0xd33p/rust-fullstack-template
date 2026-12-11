@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use super::dto::{CreateTaskRequest, DEFAULT_PAGE_SIZE, UpdateTaskRequest};
 use super::error::TaskError;
-use super::model::Task;
+use super::model::{Task, TaskPatch};
 use super::repo;
 use crate::state::AppState;
 
@@ -53,17 +53,12 @@ pub(super) async fn update(
     id: Uuid,
     req: UpdateTaskRequest,
 ) -> Result<Task, TaskError> {
-    let title = req.title.as_deref().map(str::trim);
-    let updated = repo::update(
-        &state.db,
-        user_id,
-        id,
-        req.version,
-        title,
-        req.description.as_deref(),
-        req.status,
-    )
-    .await?;
+    let patch = TaskPatch {
+        title: req.title.as_deref().map(str::trim),
+        description: req.description.as_deref(),
+        status: req.status,
+    };
+    let updated = repo::update(&state.db, user_id, id, req.version, patch).await?;
     if let Some(task) = updated {
         return Ok(task);
     }

@@ -12,6 +12,13 @@ pub(crate) enum TaskStatus {
     Done,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct TaskPatch<'a> {
+    pub(crate) title: Option<&'a str>,
+    pub(crate) description: Option<&'a str>,
+    pub(crate) status: Option<TaskStatus>,
+}
+
 #[derive(Debug)]
 pub(crate) struct Task {
     pub(crate) id: Uuid,

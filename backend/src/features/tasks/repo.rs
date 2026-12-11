@@ -1,7 +1,7 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::model::{Task, TaskStatus};
+use super::model::{Task, TaskPatch, TaskStatus};
 
 pub(super) async fn insert(
     db: &PgPool,
@@ -63,9 +63,7 @@ pub(super) async fn update(
     user_id: Uuid,
     id: Uuid,
     expected_version: i32,
-    title: Option<&str>,
-    description: Option<&str>,
-    status: Option<TaskStatus>,
+    patch: TaskPatch<'_>,
 ) -> Result<Option<Task>, sqlx::Error> {
     sqlx::query_as!(
         Task,
@@ -81,9 +79,9 @@ pub(super) async fn update(
         id,
         user_id,
         expected_version,
-        title,
-        description,
-        status as Option<TaskStatus>
+        patch.title,
+        patch.description,
+        patch.status as Option<TaskStatus>
     )
     .fetch_optional(db)
     .await
