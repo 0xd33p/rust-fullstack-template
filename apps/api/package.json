@@ -1,0 +1,13 @@
+{
+  "name": "@app/api",
+  "private": true,
+  "description": "Rust backend. This package.json only lets Turborepo orchestrate cargo.",
+  "scripts": {
+    "dev": "../../scripts/with-env.sh cargo run",
+    "format:check": "cargo fmt --all -- --check",
+    "lint": "../../scripts/with-env.sh cargo clippy --workspace --all-targets -- -D warnings",
+    "typecheck": "../../scripts/with-env.sh cargo check --workspace --all-targets",
+    "test": "../../scripts/with-env.sh cargo nextest run --workspace",
+    "build": "../../scripts/with-env.sh env SQLX_OFFLINE=true cargo build --release -p api"
+  }
+}
