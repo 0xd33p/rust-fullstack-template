@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@latest/schema.json",
-  "entry": ["src/main.tsx", "src/**/*.test.{ts,tsx}"],
+  "entry": ["src/main.tsx", "src/**/*.test.{ts,tsx}", "src/shared/vendor/**/*.{ts,tsx}"],
   "project": ["src/**/*.{ts,tsx}"],
   "ignoreDependencies": ["prettier", "jscpd"]
 }

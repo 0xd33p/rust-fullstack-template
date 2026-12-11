@@ -11,3 +11,4 @@ frontend/pnpm-lock.yaml
 frontend/openapi.json
 frontend/src/shared/api/schema.d.ts
 compose.yaml
+frontend/src/shared/vendor

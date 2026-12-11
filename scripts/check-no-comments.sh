@@ -8,7 +8,7 @@ trailing='[;{},)][[:space:]]+//[[:space:]]'
 violations=$(
   git ls-files --cached --others --exclude-standard -- \
     'backend/**/*.rs' 'frontend/**/*.ts' 'frontend/**/*.tsx' 'frontend/**/*.js' \
-    ':!:frontend/src/shared/api/schema.d.ts' |
+    ':!:frontend/src/shared/api/schema.d.ts' ':!:frontend/src/shared/vendor/**' |
     while IFS= read -r file; do [[ -f "$file" ]] && printf '%s\n' "$file"; done |
     xargs -r grep -nE -e "$full_line" -e "$trailing" /dev/null |
     grep -vE 'eslint-(disable|enable)' || true

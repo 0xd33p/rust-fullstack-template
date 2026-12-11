@@ -6,7 +6,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist', 'coverage', 'src/shared/api/schema.d.ts'] },
+  { ignores: ['dist', 'coverage', 'src/shared/api/schema.d.ts', 'src/shared/vendor/**'] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
