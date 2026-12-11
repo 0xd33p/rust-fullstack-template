@@ -9,7 +9,7 @@
     }
   },
   "scripts": {
-    "generate": "../../scripts/with-env.sh env SQLX_OFFLINE=true cargo run --quiet -p api -- openapi > openapi.json && openapi-typescript openapi.json -o src/schema.d.ts",
+    "generate": "../../scripts/with-env.sh env SQLX_OFFLINE=true cargo run --quiet -p api -- openapi > openapi.json.tmp && mv openapi.json.tmp openapi.json && openapi-typescript openapi.json -o src/schema.d.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
