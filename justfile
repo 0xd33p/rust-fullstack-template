@@ -58,7 +58,7 @@ lint-size:
 lint-duplication:
     {{jscpd}} --no-colors --exit-code 1 --ignore-identifiers=consistent --similarity=0.9 \
         --min-lines 10 --min-tokens 70 \
-        --ignore "**/schema.d.ts,**/*.test.ts,**/*.test.tsx,**/tests/**,**/tests.rs,**/migrations/**,**/node_modules/**,**/target/**" \
+        --ignore "**/schema.d.ts,**/*.test.ts,**/*.test.tsx,**/tests/**,**/tests.rs,**/migrations/**,**/vendor/**,**/*.css,**/node_modules/**,**/target/**" \
         backend/src frontend/src
 
 # Fail on misspellings anywhere in the repo.
@@ -111,3 +111,6 @@ check: format-check lint-comments lint-size lint-duplication lint-typos backend-
 # Validate a commit message file the way the commit-msg hook does.
 commit-msg-check file:
     scripts/check-commit-msg.sh {{file}}
+
+shadcn-add *components:
+    scripts/shadcn-add.sh {{components}}
