@@ -1,0 +1,101 @@
+# Rust Full-Stack Template
+
+A production-grade, textbook-style full-stack example: a **Rust (Axum) backend** and a **React frontend** in one monorepo, organised by feature, with strict linting, explicit error handling and no silent failures. The example domain is user accounts (auth) and personal tasks.
+
+## Technology Stack and Features
+
+- ⚡ [**Axum**](https://github.com/tokio-rs/axum) on [Tokio](https://tokio.rs) for the Rust backend API.
+  - 🗄️ [**SQLx**](https://github.com/launchbadge/sqlx) for PostgreSQL access. Every query is checked against the real schema at compile time, with the metadata committed in `.sqlx/` so CI builds without a database.
+  - 📜 [**utoipa**](https://github.com/juhaku/utoipa) generates the OpenAPI document straight from the Rust code.
+  - 🔍 [**validator**](https://github.com/Keats/validator) for request validation and [**tracing**](https://github.com/tokio-rs/tracing) for structured JSON logs.
+  - 🧪 [**cargo-nextest**](https://nexte.st) integration tests that run against a real PostgreSQL database, one isolated database per test.
+- 🚀 [**React 19**](https://react.dev) frontend with [Vite](https://vite.dev) and strict TypeScript.
+  - 🧭 [TanStack Router](https://tanstack.com/router) and [TanStack Query](https://tanstack.com/query) for routing and server state.
+  - 📝 [react-hook-form](https://react-hook-form.com) and [zod](https://zod.dev) for forms, with server-side field errors mapped onto the matching inputs.
+  - 🔗 [openapi-typescript](https://openapi-ts.dev) and openapi-fetch give a fully typed client generated from the backend contract.
+  - 🧪 [Vitest](https://vitest.dev), Testing Library and [MSW](https://mswjs.io) for component and API tests.
+- 🐘 [PostgreSQL 17](https://www.postgresql.org) as the database, started with [Docker Compose](https://docs.docker.com/compose/) for development.
+- 📦 [**Turborepo**](https://turborepo.dev) orchestrates one cached task graph over a Cargo workspace and a pnpm workspace.
+- 🔐 Authentication with opaque server-side sessions (HttpOnly, SameSite=Lax cookie) and Argon2id password hashing. See [ADR 0001](docs/adr/0001-session-cookies-instead-of-jwt.md).
+- 🧱 Feature-based layout on both sides: each feature owns its routes, logic, data access, types and tests.
+- 🚨 One error model end to end: every failure is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` response with a stable `code` and a `request_id`. Server errors are logged exactly once with their full cause chain. See [docs/ERRORS.md](docs/ERRORS.md).
+- 🛡️ Strict quality gates: clippy `pedantic` with `unwrap`, `expect`, `panic`, discarded `Result`s and `println!` denied, `unsafe` forbidden, ESLint `strictTypeChecked`, TypeScript `strict` with `noUncheckedIndexedAccess`, `cargo-deny`, `cargo-machete`, `typos` and `knip`.
+- 🪝 [lefthook](https://lefthook.dev) git hooks and a GitHub Actions CI workflow that run the same `pnpm check` gate.
+- ✅ Graceful shutdown on SIGTERM and Ctrl-C, liveness and readiness probes, request timeouts, body size limits and a panic-catching layer.
+
+### What the app does
+
+- Register, log in, log out and fetch the current user.
+- Create, list (keyset pagination), read, update and delete tasks.
+- Tasks are private to their owner. Another user's task looks like a 404, never a 403.
+- Updates carry a `version`. A stale version returns `409 task.version_conflict` instead of silently overwriting.
+
+## How To Use It
+
+### Prerequisites
+
+- [Rust](https://rustup.rs). The version is pinned in `rust-toolchain.toml`, so `rustup` installs it automatically.
+- [Node.js](https://nodejs.org) 22 or newer and [pnpm](https://pnpm.io).
+- [Docker](https://docs.docker.com/get-docker/) with Compose, for PostgreSQL.
+- The Cargo tools used by the quality gates:
+
+```bash
+cargo install --locked sqlx-cli cargo-nextest cargo-deny cargo-machete typos-cli
+```
+
+### Run it
+
+```bash
+cp .env.example .env
+pnpm install
+pnpm db:up && pnpm db:migrate
+pnpm dev
+```
+
+- Web app: <http://localhost:5173> (proxies `/api` to the backend)
+- API: <http://127.0.0.1:3000>
+- Health checks: `GET /healthz` (liveness) and `GET /readyz` (checks the database)
+
+### Run the full quality gate
+
+```bash
+pnpm check
+```
+
+This is exactly what CI runs: format check, lint, type check, tests and production builds for both Rust and the web app.
+
+## Configure
+
+All configuration comes from environment variables, copied from `.env.example` into `.env`. Every variable is validated at startup, and a bad value aborts the process with a message naming the variable.
+
+| Variable                | Default                                 | Meaning                                         |
+| ----------------------- | --------------------------------------- | ----------------------------------------------- |
+| `DATABASE_URL`          | `postgres://app:app@localhost:5432/app` | PostgreSQL connection string                    |
+| `API_BIND_ADDR`         | `127.0.0.1:3000`                        | Address the API listens on                      |
+| `API_ALLOWED_ORIGIN`    | `http://localhost:5173`                 | The single origin allowed by CORS               |
+| `API_COOKIE_SECURE`     | `false`                                 | Set to `true` behind HTTPS in production        |
+| `API_SESSION_TTL_HOURS` | `168`                                   | Session lifetime                                |
+| `RUST_LOG`              | `info,api=debug,sqlx=warn`              | Log filter                                      |
+| `SQLX_OFFLINE`          | `false`                                 | `true` uses `.sqlx/` instead of a live database |
+
+## Development Workflow
+
+| Command                                 | When to run it                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------- |
+| `pnpm dev`                              | Start the API and the web app together                                       |
+| `pnpm check`                            | Full gate: format, lint, type check, test, build                             |
+| `pnpm format`                           | Format Rust and web code                                                     |
+| `pnpm db:up`                            | Start PostgreSQL in Docker                                                   |
+| `pnpm db:migrate`                       | Apply migrations from `apps/api/migrations`                                  |
+| `pnpm sqlx:prepare`                     | Refresh `.sqlx/` after changing any SQL query                                |
+| `pnpm --filter @app/api-types generate` | Regenerate `openapi.json` and TypeScript types after changing DTOs or routes |
+| `pnpm check:generated`                  | Fail if the committed generated files are out of date                        |
+| `pnpm check:rust-extras`                | `cargo deny`, `cargo machete` and `typos`                                    |
+
+The API contract has a single source of truth: the Rust code. Change a DTO or a route, regenerate the types, and the TypeScript compiler then points at every frontend call that no longer matches.
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the guided tour. What every file and folder is for, how a request flows, and how features are layered.
+- [docs/ERRORS.md](docs/ERRORS.md): the error policy and the catalogue of error codes.
+- [docs/adr/](docs/adr): why each major decision was made.
