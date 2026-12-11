@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "$(dirname "$0")/_env.sh"
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+touches() { grep -qE "$1" <<<"$staged"; }
+
+just format-check lint-comments lint-typos
+if touches '^backend/'; then
+  just backend-lint
+fi
+if touches '^frontend/'; then
+  just frontend-lint
+fi
