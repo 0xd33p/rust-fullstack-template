@@ -1,6 +1,5 @@
 [files]
-# Docs are written in Vietnamese; typos only knows English dictionaries.
 extend-exclude = [
-  "pnpm-lock.yaml", "Cargo.lock", ".sqlx/**", "packages/api-types/openapi.json",
-  "docs/**", "README.md",
+  "frontend/pnpm-lock.yaml", "backend/Cargo.lock", "backend/.sqlx/**", "frontend/openapi.json",
+  "frontend/src/shared/api/schema.d.ts",
 ]

@@ -33,22 +33,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-      # rust-toolchain.toml pins the channel and components.
+          cache-dependency-path: frontend/pnpm-lock.yaml
       - run: rustup show
+        working-directory: backend
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
       - uses: taiki-e/install-action@v2
         with:
-          tool: cargo-nextest,cargo-deny,cargo-machete,typos-cli,sqlx-cli
-      - run: pnpm install --frozen-lockfile
-      - name: Apply migrations (macros + tests need a migrated database)
-        run: pnpm db:migrate
-      - name: Format, lint, typecheck, test, build (Rust + web)
-        run: pnpm check
-      - name: Generated files and sqlx metadata are committed and current
-        run: pnpm check:generated && pnpm sqlx:check
-      - name: Dependency policy, unused deps, typos
-        run: pnpm check:rust-extras
+          tool: just,cargo-nextest,cargo-deny,cargo-machete,typos-cli,sqlx-cli
+      - run: just setup
+      - run: just db-migrate
+      - name: Format, lint, test, build, generated files, dependency policy
+        run: just check

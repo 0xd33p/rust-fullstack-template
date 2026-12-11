@@ -421,7 +421,7 @@ mod tests {
 
     #[test]
     fn errors_md_documents_every_code() {
-        let doc = include_str!("../../../docs/ERRORS.md");
+        let doc = include_str!("../../docs/ERRORS.md");
         for code in ALL_CODES {
             assert!(
                 doc.contains(&format!("`{code}`")),

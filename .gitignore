@@ -1,10 +1,10 @@
-/target
+/backend/target
 node_modules
 dist
 .env
-.turbo
 coverage
 *.log
+*.tmp
 playwright-report
 test-results
-openapi.json.tmp
+.DS_Store

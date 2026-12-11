@@ -1,4 +1,4 @@
-import type { components } from '@app/api-types';
+import type { components } from '@/shared/api/schema';
 import { api, request, requestEmpty } from '@/shared/api/client';
 import { ApiError } from '@/shared/api/problem';
 

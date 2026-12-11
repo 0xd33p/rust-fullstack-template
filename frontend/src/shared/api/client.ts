@@ -1,4 +1,4 @@
-import type { paths } from '@app/api-types';
+import type { paths } from '@/shared/api/schema';
 import createClient from 'openapi-fetch';
 import { env } from '../env';
 import { ApiError, NetworkError, parseProblem } from './problem';
