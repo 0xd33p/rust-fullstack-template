@@ -10,6 +10,7 @@ A production-grade, textbook-style full-stack example: a **Rust (Axum) backend**
   - 🔍 [**validator**](https://github.com/Keats/validator) for request validation and [**tracing**](https://github.com/tokio-rs/tracing) for structured JSON logs.
   - 🧪 [**cargo-nextest**](https://nexte.st) integration tests that run against a real PostgreSQL database, one isolated database per test.
 - 🚀 [**React 19**](https://react.dev) frontend with [Vite](https://vite.dev) and strict TypeScript.
+  - 🎨 [Tailwind CSS](https://tailwindcss.com) v4, [shadcn/ui](https://ui.shadcn.com) on [Radix UI](https://www.radix-ui.com), with the `login-01`, `signup-01` and `dashboard-01` blocks kept as references.
   - 🧭 [TanStack Router](https://tanstack.com/router) and [TanStack Query](https://tanstack.com/query) for routing and server state.
   - 📝 [react-hook-form](https://react-hook-form.com) and [zod](https://zod.dev) for forms, with server-side field errors mapped onto the matching inputs.
   - 🔗 [openapi-typescript](https://openapi-ts.dev) and openapi-fetch give a fully typed client generated from the backend contract.
