@@ -154,3 +154,85 @@ async fn expired_session_is_rejected(db: PgPool) {
         .await;
     assert_eq!(reply.status, StatusCode::UNAUTHORIZED);
 }
+
+#[sqlx::test]
+async fn first_admin_is_created_once_and_can_sign_in_with_the_admin_role(db: PgPool) {
+    let created = api::features::auth::ensure_admin(
+        &db,
+        "root@example.com",
+        "first-admin-password".to_owned(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(created, api::features::auth::Bootstrapped::Created);
+
+    let again =
+        api::features::auth::ensure_admin(&db, "root@example.com", "another-password-1".to_owned())
+            .await
+            .unwrap();
+    assert_eq!(again, api::features::auth::Bootstrapped::AlreadyPresent);
+
+    let app = TestApp::new(db);
+    let old = app
+        .send(
+            Method::POST,
+            "/api/v1/auth/login",
+            None,
+            Some(json!({"email": "root@example.com", "password": "first-admin-password"})),
+        )
+        .await;
+    assert_eq!(old.status, StatusCode::OK);
+    assert_eq!(old.json["role"], "admin");
+
+    let replaced = app
+        .send(
+            Method::POST,
+            "/api/v1/auth/login",
+            None,
+            Some(json!({"email": "root@example.com", "password": "another-password-1"})),
+        )
+        .await;
+    assert_eq!(replaced.status, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test]
+async fn registered_accounts_are_plain_users(db: PgPool) {
+    let app = TestApp::new(db);
+    let reply = app
+        .send(
+            Method::POST,
+            "/api/v1/auth/register",
+            None,
+            Some(json!({"email": "bob@example.com", "password": "correct horse battery"})),
+        )
+        .await;
+    assert_eq!(reply.status, StatusCode::CREATED);
+    assert_eq!(reply.json["role"], "user");
+}
+
+#[sqlx::test]
+async fn admin_email_owned_by_a_plain_user_stops_startup_instead_of_being_ignored(db: PgPool) {
+    let app = TestApp::new(db.clone());
+    app.send(
+        Method::POST,
+        "/api/v1/auth/register",
+        None,
+        Some(json!({"email": "carol@example.com", "password": "correct horse battery"})),
+    )
+    .await;
+
+    let result = api::features::auth::ensure_admin(
+        &db,
+        "carol@example.com",
+        "first-admin-password".to_owned(),
+    )
+    .await;
+    let error = result.unwrap_err();
+    assert!(
+        matches!(
+            error,
+            api::features::auth::BootstrapError::EmailHasNoAdminRole { .. }
+        ),
+        "{error}"
+    );
+}

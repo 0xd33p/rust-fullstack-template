@@ -25,6 +25,8 @@ pub enum RunError {
     Database(#[source] sqlx::Error),
     #[error("database migration failed: {0}")]
     Migrate(#[from] sqlx::migrate::MigrateError),
+    #[error("first admin account: {0}")]
+    AdminBootstrap(#[from] features::auth::BootstrapError),
     #[error("cannot bind {addr}: {source}")]
     Bind {
         addr: std::net::SocketAddr,
@@ -43,6 +45,7 @@ pub async fn run() -> Result<(), RunError> {
     telemetry::init()?;
     let config = Config::from_env()?;
     let pool = connect_database(&config).await?;
+    ensure_first_admin(&pool, &config).await?;
     let listener = bind(&config).await?;
 
     let result = serve(listener, AppState::new(pool.clone(), config)).await;
@@ -61,6 +64,17 @@ async fn connect_database(config: &Config) -> Result<sqlx::PgPool, RunError> {
         .map_err(RunError::Database)?;
     MIGRATOR.run(&pool).await?;
     Ok(pool)
+}
+
+async fn ensure_first_admin(pool: &sqlx::PgPool, config: &Config) -> Result<(), RunError> {
+    let password = config.admin_password.expose_secret().to_owned();
+    let outcome = features::auth::ensure_admin(pool, &config.admin_email, password).await?;
+    let state = match outcome {
+        features::auth::Bootstrapped::Created => "created",
+        features::auth::Bootstrapped::AlreadyPresent => "already present",
+    };
+    tracing::info!(email = %config.admin_email, state, "first admin account checked");
+    Ok(())
 }
 
 async fn bind(config: &Config) -> Result<tokio::net::TcpListener, RunError> {

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)\n         RETURNING id, email, password_hash, created_at",
+  "query": "INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)\n         RETURNING id, email, password_hash, role AS \"role: UserRole\", created_at",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,27 @@
       },
       {
         "ordinal": 3,
+        "name": "role: UserRole",
+        "type_info": {
+          "Custom": {
+            "name": "user_role",
+            "kind": {
+              "Enum": [
+                "user",
+                "admin"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "created_at",
         "type_info": "Timestamptz",
         "origin": {
@@ -59,8 +80,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "39e693d4a2e731facd9a194e9413705744f457dedb84d7f9be8a0ff86b0bdbcd"
+  "hash": "4e42713e24f1d67b787cb236e67e5eaea131e1c94a8a599ae1361c9e508117bf"
 }

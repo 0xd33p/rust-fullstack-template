@@ -233,7 +233,10 @@ export interface components {
             email: string;
             /** Format: uuid */
             id: string;
+            role: components["schemas"]["UserRole"];
         };
+        /** @enum {string} */
+        UserRole: "user" | "admin";
     };
     responses: never;
     parameters: never;

@@ -47,6 +47,8 @@ impl TestApp {
             allowed_origin: "http://localhost:5173".parse().expect("valid origin"),
             cookie_secure: false,
             session_ttl: time::Duration::hours(1),
+            admin_email: "admin@example.com".to_owned(),
+            admin_password: SecretString::from("an-unused-admin-password"),
         };
         Self {
             router: api::app::router(AppState::new(db, config)),

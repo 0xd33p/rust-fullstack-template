@@ -20,6 +20,8 @@ pub struct Config {
     pub allowed_origin: HeaderValue,
     pub cookie_secure: bool,
     pub session_ttl: Duration,
+    pub admin_email: String,
+    pub admin_password: SecretString,
 }
 
 impl Config {
@@ -40,12 +42,44 @@ impl Config {
                 reason: format!("`{ttl_hours}` must be between 1 and 2160"),
             });
         }
+        let admin_email = admin_email()?;
+        let admin_password = admin_password()?;
         Ok(Self {
             database_url,
             bind_addr,
             allowed_origin,
             cookie_secure,
             session_ttl: Duration::hours(ttl_hours),
+            admin_email,
+            admin_password,
+        })
+    }
+}
+
+fn admin_email() -> Result<String, ConfigError> {
+    let email = required("ADMIN_EMAIL")?.trim().to_lowercase();
+    let valid = (3..=254).contains(&email.len())
+        && email
+            .split_once('@')
+            .is_some_and(|(local, domain)| !local.is_empty() && domain.contains('.'));
+    if valid {
+        Ok(email)
+    } else {
+        Err(ConfigError::Invalid {
+            var: "ADMIN_EMAIL",
+            reason: format!("`{email}` is not a valid email address"),
+        })
+    }
+}
+
+fn admin_password() -> Result<SecretString, ConfigError> {
+    let password = required("ADMIN_PASSWORD")?;
+    if (12..=128).contains(&password.chars().count()) {
+        Ok(SecretString::from(password))
+    } else {
+        Err(ConfigError::Invalid {
+            var: "ADMIN_PASSWORD",
+            reason: "must be between 12 and 128 characters".to_owned(),
         })
     }
 }

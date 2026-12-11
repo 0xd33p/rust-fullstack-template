@@ -4,7 +4,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 use validator::Validate;
 
-use super::model::User;
+use super::model::{User, UserRole};
 
 fn trimmed<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
     String::deserialize(d).map(|s| s.trim().to_owned())
@@ -32,6 +32,7 @@ pub(crate) struct LoginRequest {
 pub(crate) struct UserResponse {
     pub(crate) id: Uuid,
     pub(crate) email: String,
+    pub(crate) role: UserRole,
     #[serde(with = "time::serde::rfc3339")]
     #[schema(value_type = String, format = DateTime)]
     pub(crate) created_at: OffsetDateTime,
@@ -42,6 +43,7 @@ impl From<User> for UserResponse {
         Self {
             id: u.id,
             email: u.email,
+            role: u.role,
             created_at: u.created_at,
         }
     }

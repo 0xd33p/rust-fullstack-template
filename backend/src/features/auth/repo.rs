@@ -3,7 +3,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use super::extractor::AuthUser;
-use super::model::User;
+use super::model::{User, UserRole};
 
 pub(super) async fn insert_user(
     db: &PgPool,
@@ -14,7 +14,7 @@ pub(super) async fn insert_user(
     sqlx::query_as!(
         User,
         "INSERT INTO users (id, email, password_hash) VALUES ($1, $2, $3)
-         RETURNING id, email, password_hash, created_at",
+         RETURNING id, email, password_hash, role AS \"role: UserRole\", created_at",
         id,
         email,
         password_hash
@@ -29,7 +29,7 @@ pub(super) async fn find_user_by_email(
 ) -> Result<Option<User>, sqlx::Error> {
     sqlx::query_as!(
         User,
-        "SELECT id, email, password_hash, created_at FROM users WHERE email = $1",
+        "SELECT id, email, password_hash, role AS \"role: UserRole\", created_at FROM users WHERE email = $1",
         email
     )
     .fetch_optional(db)
@@ -79,4 +79,22 @@ pub(super) async fn delete_expired_sessions(db: &PgPool) -> Result<u64, sqlx::Er
         .execute(db)
         .await?;
     Ok(done.rows_affected())
+}
+
+pub(super) async fn insert_admin_if_absent(
+    db: &PgPool,
+    id: Uuid,
+    email: &str,
+    password_hash: &str,
+) -> Result<bool, sqlx::Error> {
+    let result = sqlx::query!(
+        "INSERT INTO users (id, email, password_hash, role) VALUES ($1, $2, $3, 'admin')
+         ON CONFLICT (email) DO NOTHING",
+        id,
+        email,
+        password_hash
+    )
+    .execute(db)
+    .await?;
+    Ok(result.rows_affected() == 1)
 }
